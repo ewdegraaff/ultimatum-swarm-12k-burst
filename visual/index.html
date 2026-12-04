@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ultimatum swarm 12k burst</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1>Ultimatum swarm 12k burst</h1>
+    <div class="sub"><span id="sub-people">2,058</span> people &times; 6 offers = <b><span class="per-wave">12,348</span> sealed capsules per wave</b>. One <code>mur run</code> each.</div>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-tab="run">The run</button>
+    <button class="tab" data-tab="about">About the experiment</button>
+  </nav>
+  <div class="badges">
+    <span class="badge" id="mode-badge">Replay of a recorded run</span>
+    <span class="badge speed" id="speed-badge" hidden></span>
+    <label class="run-pick">Run <select id="run-select" aria-label="Run to replay"></select></label>
+  </div>
+</header>
+
+<main id="stage">
+  <section class="launch">
+    <div class="wave-line" id="wave-line"></div>
+    <div class="counter-label">capsules launched</div>
+    <div class="counter" id="launched">0</div>
+    <div class="of">of <span id="of-total">12,348</span></div>
+    <div class="row">
+      <div class="stat"><div class="v" id="up">0</div><div class="k">up and running</div></div>
+      <div class="stat"><div class="v" id="answered">0</div><div class="k">answers back</div></div>
+      <div class="stat"><div class="v" id="failed">0</div><div class="k">failures</div></div>
+      <div class="stat"><div class="v" id="clock">0.0 s</div><div class="k">since launch</div></div>
+    </div>
+  </section>
+
+  <section class="chart">
+    <div class="chart-title">How often the offer is rejected</div>
+    <svg id="chart" viewBox="0 0 520 380" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="legend" id="legend"></div>
+    <div class="score" id="score"></div>
+  </section>
+<section class="life" id="life">
+  <div class="life-head">
+    <div class="chart-title">Life of a capsule</div>
+    <div class="life-sub">One square per capsule. Each column is one second of launching; its height is the launch rate. Slowed 3&times; after launch, counters included.</div>
+  </div>
+  <canvas id="life-canvas" role="img" aria-label="Capsule life cycle: queued, spawning, inferring, torn down"></canvas>
+</section>
+</main>
+
+<section id="summary" hidden>
+  <h2><span class="per-wave">12,348</span> capsules a wave, 3 waves (<span id="sum-total">37,044</span>): only the config changes</h2>
+  <div class="sum-grid">
+    <div>
+      <table id="sum-table"></table>
+      <div class="sum-note" id="sum-note"></div>
+    </div>
+    <div class="sum-chart">
+      <div class="chart-title">How often the offer is rejected</div>
+      <svg id="sum-svg" viewBox="0 0 520 380" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="legend" id="sum-legend"></div>
+    </div>
+  </div>
+</section>
+
+<article id="about" hidden>
+  <div class="about-wrap">
+
+  <section class="card lead">
+    <h2>What this is</h2>
+    <p><b>12,348 sealed capsules per wave</b>, launched with <a class="wordmark" href="https://github.com/murmur-nexus/murmur" target="_blank" rel="noopener noreferrer">murmur</a>. Each capsule is one <code>mur run</code> that plays
+      one real person facing one offer in the ultimatum game, asks a language model for that person's answer, and exits. Three
+      waves, one capsule, a different configuration each time.</p>
+    <p class="mute">Run it yourself: point your coding agent at <a href="https://github.com/ewdegraaff/ultimatum-swarm-12k-burst/blob/main/START_HERE.md" target="_blank" rel="noopener noreferrer">START_HERE.md</a> in the repository. It takes a couple of dollars and between about 30 minutes and a few days.</p>
+  </section>
+
+  <section class="card">
+    <h2>The game</h2>
+    <p>A sender is given $5 and proposes a split. The receiver accepts, and both get the proposed amounts, or rejects, and both get
+      nothing. Every capsule plays the receiver and is told, in the dataset's own words:</p>
+    <blockquote>"Another (anonymous) person was given $5 and has to offer you a way to split the money. If you accept the offer,
+      you each receive the amount specified in the offer. If you reject the offer, you both receive nothing. The person offers
+      to keep <b>$X</b> for themselves and send you <b>$Y</b>."</blockquote>
+    <p>There are six offers: the receiver gets <b>$5, $4, $3, $2, $1 or $0</b>. "Offer rejected" means the capsule answered
+      <i>reject</i> to that split.</p>
+  </section>
+
+  <section class="card">
+    <h2>The people</h2>
+    <p><b>Twin-2K-500</b> is a public dataset (CC BY 4.0) of 2,058 real Americans who answered a long survey. Each answered the six
+      receiver choices above, so every capsule is scored against the person it stands in for.</p>
+    <p class="mute">Wave B's profile is that person's own written self-description and their Big Five scores. Nothing from the
+      ultimatum game or the related money games is in any profile.</p>
+  </section>
+
+  <section class="card">
+    <h2>The three waves</h2>
+    <div class="waves" id="about-waves"></div>
+  </section>
+
+  <section class="card">
+    <h2>How to read the scores</h2>
+    <ul>
+      <li><b>Share rejected</b>: the curve on the chart. The dashed line is the real people.</li>
+      <li><b>Individual accuracy</b>: for each person, the share of their six answers the capsules got right, averaged over everyone.</li>
+      <li><b>Distinct answer patterns</b>: how many different sets of six answers appear. The most possible is 64; the people show
+        <span id="about-hp"></span>.</li>
+    </ul>
+    <table class="base" id="about-base"></table>
+    <p class="mute">One prompt wording, one draw per capsule at temperature 1, one recorded run.</p>
+  </section>
+
+  </div>
+</article>
+
+<footer>
+  <div class="controls">
+    <button data-wave="A">Wave A</button>
+    <button data-wave="B">Wave B</button>
+    <button data-wave="C">Wave C</button>
+    <button id="play-all">Play all three</button>
+    <button id="show-summary">Summary</button>
+    <button id="pause">Pause</button>
+    <label>Speed
+      <select id="speed">
+        <option value="1">real time</option>
+        <option value="2">2&times;</option>
+        <option value="5">5&times;</option>
+        <option value="10">10&times;</option>
+        <option value="30">30&times;</option>
+      </select>
+    </label>
+  </div>
+  <div class="source" id="source"></div>
+  <a class="built-with" href="https://github.com/murmur-nexus/murmur" target="_blank" rel="noopener noreferrer">built with <img src="assets/murmur-mark-white.png" alt=""><span class="wordmark">murmur</span></a>
+</footer>
+
+<script src="load.js"></script>
+</body>
+</html>

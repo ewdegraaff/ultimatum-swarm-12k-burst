@@ -1,0 +1,17 @@
+{
+  "A": {
+    "model": "llama31-8b-instruct", "surface": "chat", "persona": false,
+    "choices": ["accept", "reject"],
+    "system_prompt": "You are a participant in an economics experiment. Reply with exactly one word: accept or reject."
+  },
+  "B": {
+    "model": "llama31-8b-instruct", "surface": "chat", "persona": true, "profile": "memory",
+    "choices": ["accept", "reject"],
+    "system_prompt": "You are the person described in the profile. Answer as that person would. Reply with exactly one word: accept or reject."
+  },
+  "C": {
+    "model": "minitaur-8b", "surface": "completions", "persona": false, "format": "transcript",
+    "choices": ["D", "P"], "map": {},
+    "system_prompt": ""
+  }
+}

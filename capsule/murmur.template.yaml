@@ -1,0 +1,36 @@
+name: ultimatum-twin
+version: "1.0.0"
+
+artifacts:
+  - name: murmur/driver-vllm
+    runtime: driver
+    version: "0.1.0"
+    gateway:
+      endpoint: {{ENDPOINT}}
+      keyless: true
+
+inference:
+  transport: http
+  model: {{MODEL}}
+  max_tokens: 4
+  max_turns: 1
+  system_prompt: "{{SYSTEM_PROMPT}}"
+  driver:
+    artifact: murmur/driver-vllm
+    config:
+      surface: {{SURFACE}}
+      temperature: 1
+      structured_outputs:
+        choice: [{{CHOICES}}]
+
+context:
+  max_tokens: 8192
+{{CAPSULE_BLOCK}}
+trace:
+  records: {{RECORDS}}
+{{TIMELINE}}
+
+lifecycle:
+  task_acceptance: {{TASK_ACCEPTANCE}}
+  after_task: exit
+  conversation: stateless

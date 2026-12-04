@@ -1,0 +1,31 @@
+# credentials and run state
+infra/.keys/
+infra/state.json
+infra/auto.log
+*.pem
+.env
+
+# downloaded data and run output
+/data/
+runs/
+# runs replayed locally in the visual (the shipped proof run is visual/data/proof.js)
+/visual/data/run-*.js
+/visual/data/local-runs.js
+
+# python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+.directory
+.Trash-*
+.nfs*
