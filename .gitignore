@@ -8,7 +8,7 @@ infra/auto.log
 # downloaded data and run output
 /data/
 runs/
-# runs replayed locally in the visual (the shipped proof run is visual/data/proof.js)
+# runs replayed locally in the visual (the shipped proof runs are visual/data/proof.js and multihost.js)
 /visual/data/run-*.js
 /visual/data/local-runs.js
 
@@ -29,3 +29,6 @@ __pycache__/
 .directory
 .Trash-*
 .nfs*
+
+# fleet state, ledger and prep logs
+infra/fleet/

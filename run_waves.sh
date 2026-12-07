@@ -6,6 +6,7 @@
 #
 # Env: WAVES ("A B C")  PEOPLE (2; 2058 = the full 12,348 capsules per wave)  CONC (12, capsules in flight)
 #      RETRIES (3, relaunches after a refusal)  MUR (mur)  RUN (runs/<timestamp>)  DATA (data)
+#      SHARD (I/N: launch only this host's share of the people)  ORDER (person|blocked)  START_AT (epoch barrier)  SKIP_SCORE (1)
 set -euo pipefail
 cd "$(dirname "$0")"
 PEOPLE="${PEOPLE:-2}"; CONC="${CONC:-12}"; MUR="${MUR:-mur}"; DATA="${DATA:-data}"
@@ -23,7 +24,8 @@ echo "mode=$MODE llama=$EPL minitaur=$EPM run=$RUN" | tee "$RUN/mode.txt"
 for W in ${WAVES:-A B C}; do
   EP="$EPL"; [ "$W" = C ] && EP="$EPM"
   python3 -I harness/launch.py --wave "$W" --people "$RUN/people.jsonl" --run-dir "$RUN" --endpoint "$EP" \
-    --mur "$MUR" --concurrency "$CONC" --retries "${RETRIES:-3}"
+    --mur "$MUR" --concurrency "$CONC" --retries "${RETRIES:-3}" \
+    ${SHARD:+--shard "$SHARD"} ${ORDER:+--order "$ORDER"} ${START_AT:+--start-at "$START_AT"}
 done
-python3 -I harness/score.py "$RUN/people.jsonl" "$RUN"
+[ "${SKIP_SCORE:-}" = 1 ] || python3 -I harness/score.py "$RUN/people.jsonl" "$RUN"
 echo "results in $RUN (mode=$MODE)"

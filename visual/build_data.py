@@ -9,7 +9,7 @@ wave start, [launched, up (task started), answered (exit), offer index, rejected
 A plain script file, so the page works from file:// without a server.
 
 By default the file is visual/data/run-<UTC start time>.js, and visual/data/local-runs.js is rewritten to list
-every such file, so the page's run picker offers it. Neither is committed; the proof run (visual/data/proof.js)
+every such file, so the page's run picker offers it. Neither is committed; the proof runs (visual/data/proof.js, multihost.js)
 is never touched unless you name it with --out.
 """
 import glob, json, os, sys, time

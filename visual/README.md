@@ -7,7 +7,8 @@ The run picker at the top right chooses what to replay:
 
 | Run | Data file | Committed |
 |---|---|---|
-| Proof run | `data/proof.js`, the recorded run that ships with the repository | yes |
+| Single-host proof run (default) | `data/proof.js`, recorded on one machine | yes |
+| Multi-host proof run | `data/multihost.js`, recorded on four machines, each running a quarter of the people with its own GPU | yes |
 | Your runs, named by start time | `data/run-<UTC start time>.js`, listed in `data/local-runs.js` | no (`.gitignore`) |
 
 To add your own run:

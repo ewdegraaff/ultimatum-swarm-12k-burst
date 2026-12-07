@@ -29,6 +29,9 @@ aws configure list-profiles; aws sts get-caller-identity
 grep -E '^Host ' ~/.ssh/config                # servers the user already uses
 ```
 
+More than one GPU machine, or AWS quota for more than one VM, also allows a [multi-host](#multi-host) run. Don't ask
+whether the user wants one: show it next to the single-host option in step 4.
+
 Offer only what is possible:
 
 | Environment | Needs | Machine lifecycle |
@@ -65,6 +68,7 @@ Then:
 
 ```bash
 scripts/preflight.sh aws                      # or: HOST=... SSH_KEY=... scripts/preflight.sh host
+                                              # several servers: HOSTS="user@a user@b" scripts/preflight.sh host
 ```
 
 Work through every `FIX` line with the user until it says `READY`. `mur` must be 0.14.0 or later; the fix is the installer.
@@ -107,6 +111,10 @@ is long, offer the cheapest AWS option as well.
 **At another provider,** find machines that meet the table, read their prices from the provider, estimate the time with the
 model in `scripts/preflight.sh`, and present the cheapest and the fastest the same way.
 
+**Single host and multi-host:** where the preflight shows a multi-host line, present both side by side: the machines, the
+time for the whole run and for the waves alone, and on a provider the cost and the worst case. Multi-host shortens the
+waves about as many times as there are hosts; setup takes the same time, and the cost is usually several times higher.
+
 Guidance from the reference run:
 
 - AWS GPU quota starts at 0 vCPUs, separately for spot and on-demand; 4 vCPUs (`g6e.xlarge`) is the smallest useful
@@ -140,6 +148,29 @@ Both run the preflight first and stop if it fails; `--background` keeps the run 
 milestones from `infra/auto.log`: machine up, models up, each stage, results pulled. The VM installs the model driver from
 GitHub; if a stage log shows a rate limit, tell the user rather than copying their GitHub token to the VM.
 
+### Multi-host
+
+Each host runs its own models and a share of the people (`SHARD`), and all start each wave at the same moment
+(`START_AT`). `infra/run.sh` and `infra/run_on_host.sh` run one host only, so you drive these steps yourself.
+
+- **AWS, spot or on-demand:** use at most one spot VM and on-demand for the rest. Hosts already up are billed while you
+  wait for more spot capacity, which can cost more than spot saves.
+- **Start AWS VMs** (after the yes), one at a time, each with its own tag:
+  `PROJECT_TAG=ultimatum-swarm-<i> REGION=... ITYPE=... MAX_HOURS=... MARKET=ondemand infra/up.sh` (leave `MARKET` out
+  for the spot one). Note each IP from `infra/state.json` before the next; the key is
+  `infra/.keys/ultimatum-swarm-<i>-key.pem`. Don't start hosts you are not ready to use at once.
+- **Prepare** all hosts in parallel: `HOST=... SSH_KEY=... infra/bootstrap.sh all`, then wait until ports 8000 and 8001
+  answer on every host. Check that the clocks are synchronised (`timedatectl` or `chronyc tracking`).
+- **Run** one wave at a time. Pick `START=$(( $(date +%s) + 45 ))` and run on every host `i` of `N` (from 0) at once:
+  `ssh ... "cd ~/swarm && RUN=runs/<tag>/full WAVES=A SHARD=$i/$N START_AT=$START SKIP_SCORE=1 bash infra/full_delegated.sh"`.
+  Then B and C, each with a new `START`.
+- **Collect:** copy each host's `~/swarm/runs/<tag>/full/` to `runs/<tag>/shard-<i>/`, then
+  `python3 scripts/merge_shards.py runs/<tag>/full runs/<tag>/shard-*`. It refuses missing people and late starts.
+- **Remove** AWS VMs as soon as the results are copied, or when anything fails:
+  `PROJECT_TAG=ultimatum-swarm-<i> infra/down.sh`. Check the login is still valid first, and confirm with
+  `aws ec2 describe-instances` that none is left: `MAX_HOURS` is only the last resort.
+- **Report** it as a multi-host run, with the number of hosts, also in the visual's label.
+
 ## 7. If a run is interrupted
 
 The unit of work is a wave. Each finished wave is copied back within a minute, so finished waves survive a reclaimed spot
@@ -156,9 +187,9 @@ VM. Never restart from wave A because a later wave was cut short.
 ## 8. Afterwards
 
 - **AWS:** `infra/auto.log` ends with `teardown finished`, and in every region used this lists nothing:
-  `aws ec2 describe-instances --filters Name=tag:Project,Values=ultimatum-swarm Name=instance-state-name,Values=pending,running`.
+  `aws ec2 describe-instances --filters 'Name=tag:Project,Values=ultimatum-swarm*' Name=instance-state-name,Values=pending,running`.
   If something is left, ask before `infra/down.sh`: it removes everything with that tag, another run's too.
 - **Own machine:** the model servers are stopped; tell the user what was installed (step 5).
-- **Visual:** add the run next to the "Proof run" that ships with the repository:
+- **Visual:** add the run next to the two proof runs that ship with the repository:
   `python3 visual/build_data.py runs/<tag>/full --label "Recorded on <machine>, mur <version>"`.
 - **Summary for the user:** the machine, the time, the cost, and the numbers from `runs/<tag>/full/summary.md`.

@@ -162,6 +162,12 @@ def main():
     ap.add_argument("--mur", default="mur"); ap.add_argument("--concurrency", type=int, default=16)
     ap.add_argument("--model-override"); ap.add_argument("--timeout", type=int, default=600)
     ap.add_argument("--offers", type=int, default=6); ap.add_argument("--retries", type=int, default=3); ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--shard", default="", help="I/N: this host launches the people whose position in the pid order is I mod N (0 based)")
+    ap.add_argument("--order", choices=["person", "blocked"], default="person",
+                    help="person: the six offers of one person are adjacent (default). blocked: offer 0 for a block of people, then offer 1, "
+                         "and so on, so the first request of a person has finished (and its profile is in the model's prefix cache) before the next is sent")
+    ap.add_argument("--block", type=int, default=300, help="people per block for --order blocked")
+    ap.add_argument("--start-at", type=float, default=0, help="epoch seconds: wait until then before launching (a barrier shared by several hosts)")
     a = ap.parse_args()
     cfg = json.load(open(os.path.join(HERE, "waves.json")))[a.wave]
     cfg.setdefault("map", {})
@@ -171,10 +177,24 @@ def main():
     os.makedirs(proj, exist_ok=True)
     open(os.path.join(proj, "murmur.yaml"), "w").write(render(cfg, a.endpoint, model))
     drv = os.path.abspath(a.driver) if a.driver.endswith(".mur.zip") else a.driver
-    subprocess.run([a.mur, "install", drv], cwd=proj, check=True, capture_output=True)
+    for attempt in range(1, 5):  # an install that fails is retried, and its message is shown instead of swallowed
+        r = subprocess.run([a.mur, "install", drv], cwd=proj, capture_output=True, text=True)
+        if r.returncode == 0:
+            break
+        print(f"mur install failed (try {attempt}): {(r.stderr or r.stdout).strip()[-400:]}", file=sys.stderr, flush=True)
+        if attempt == 4:
+            sys.exit(f"mur install failed 4 times: {(r.stderr or r.stdout).strip()[-200:]}")
+        time.sleep(3 * attempt)
     people = [json.loads(l) for l in open(a.people)]
-    jobs = [{"id": f"{p['pid']}_{k}", "pid": p["pid"], "k": k, "map": job_map(cfg, p),
-             "task": task_text(a.wave, cfg, p, k)} for p in people for k in range(a.offers)]
+    if a.shard:
+        si, sn = (int(x) for x in a.shard.split("/"))
+        people = [p for i, p in enumerate(people) if i % sn == si]
+    mk = lambda p, k: {"id": f"{p['pid']}_{k}", "pid": p["pid"], "k": k, "map": job_map(cfg, p),
+                       "task": task_text(a.wave, cfg, p, k)}
+    if a.order == "blocked":
+        jobs = [mk(p, k) for i in range(0, len(people), a.block) for k in range(a.offers) for p in people[i:i + a.block]]
+    else:
+        jobs = [mk(p, k) for p in people for k in range(a.offers)]
     if a.limit:
         jobs = jobs[: a.limit]
     # Audit record, kept next to the answers: what exactly was asked. The manifest and the task texts live
@@ -187,6 +207,8 @@ def main():
                "task_sample": [{"id": j["id"], "task": j["task"]} for j in sample]},
               open(os.path.join(wavedir, "audit.json"), "w"), indent=1)
     sem = threading.Semaphore(a.concurrency)
+    if a.start_at:
+        time.sleep(max(0.0, a.start_at - time.time()))
     t_start = time.time()
     with cf.ThreadPoolExecutor(max_workers=max(1, min(len(jobs), a.concurrency))) as ex:
         res = list(ex.map(lambda j: run_one(j, a, proj, wavedir, sem), jobs))
@@ -215,7 +237,8 @@ def main():
                "valid": sum(r["valid"] for r in res), "failed": sum(not r["valid"] for r in res),
                "first_attempt_refused": sum(r["attempts"] > 1 for r in res), "retries": a.retries,
                "concurrency": a.concurrency, "wall_s": round(t_end - t_start, 3), "t_start": t_start,
-               "t_end": t_end}, open(os.path.join(wavedir, "wave.json"), "w"), indent=1)
+               "t_end": t_end, "shard": a.shard or None, "order": a.order, "start_at": a.start_at or None,
+               "tasks_sha256": hashlib.sha256("\n".join(j["id"] + "\t" + j["task"] for j in jobs).encode()).hexdigest()}, open(os.path.join(wavedir, "wave.json"), "w"), indent=1)
     print(f"wave {a.wave}: {sum(r['valid'] for r in res)}/{len(jobs)} valid in {t_end - t_start:.1f}s")
 
 

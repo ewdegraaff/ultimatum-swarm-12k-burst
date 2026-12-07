@@ -29,7 +29,7 @@ Point your coding agent at [`START_HERE.md`](START_HERE.md). In that session the
   create a token;
 - shows you the cheapest and the fastest machine available to you, with today's prices, and waits for your yes;
 - runs the experiment, reports its progress and cleans up at the end (on AWS it removes the machine);
-- adds your run to the visual, next to the recorded one ("Proof run" in its run picker).
+- adds your run to the visual, next to the recorded ones ("Single-host proof run" and "Multi-host proof run" in its run picker).
 
 ## What it takes
 

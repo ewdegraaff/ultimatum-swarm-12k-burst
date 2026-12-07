@@ -423,9 +423,10 @@
   document.querySelectorAll(".per-wave").forEach((e) => { e.textContent = fmt(RUN.waves.A.capsules); });
   $("of-total").textContent = fmt(RUN.waves.A.capsules);
 
-  // ---------- run picker: the proof run, then local runs newest first, named by their start time ----------
+  // ---------- run picker: the two proof runs, then local runs newest first, named by their start time ----------
   const runName = (id) => {
-    if (id === "proof") return "Proof run";
+    if (id === "proof") return "Single-host proof run";
+    if (id === "multihost") return "Multi-host proof run";
     const m = id.match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/);
     const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
     return d.toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
